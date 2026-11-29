@@ -36,7 +36,12 @@ class DashboardController extends Controller
         // ============================================================
         // BLOQUE 1: Filtro principal (tarjetas de arriba) — sin cambios
         // ============================================================
-        $period = $request->get('period', 'month');
+        // El formulario de gráficas reenvía period vacío (llega como null), así que
+        // cualquier valor ausente o no válido cae en 'month'.
+        $period = $request->input('period');
+        if (! in_array($period, ['week', 'month', 'year'], true)) {
+            $period = 'month';
+        }
 
         // Cada filtro mueve solo sus tarjetas: el de año cambia las anuales y las
         // del periodo siguen en el mes actual; mes y semana no cambian las anuales.
@@ -109,9 +114,12 @@ class DashboardController extends Controller
         // ============================================================
         // BLOQUE 2: Selector Año/Mes — independiente, solo para gráficas
         // ============================================================
-        $chartMode = $request->get('chart_mode', 'year'); // year | month
-        $chartYear = (int) $request->get('chart_year', Carbon::now()->year);
-        $chartMonth = (int) $request->get('chart_month', Carbon::now()->month);
+        $chartMode = $request->input('chart_mode') === 'month' ? 'month' : 'year';
+        $chartYear = (int) $request->input('chart_year') ?: Carbon::now()->year;
+        $chartMonth = (int) $request->input('chart_month');
+        if ($chartMonth < 1 || $chartMonth > 12) {
+            $chartMonth = Carbon::now()->month;
+        }
 
         // Rango real que usan las gráficas 3 y 4 (categorías), según el modo
         if ($chartMode === 'month') {
@@ -124,7 +132,7 @@ class DashboardController extends Controller
 
         // Años disponibles para poblar el selector (basado en transacciones reales)
         $availableChartYears = Transaction::where('user_id', $userId)
-            ->selectRaw('DISTINCT YEAR(date) as year')
+            ->selectRaw('DISTINCT ' . $this->datePart('year') . ' as year')
             ->orderByDesc('year')
             ->pluck('year')
             ->toArray();
@@ -134,14 +142,14 @@ class DashboardController extends Controller
         }
 
         // ---- Gráfica 1 y 2: Ingresos/Gastos por mes, 12 meses del $chartYear ----
-        $incomeByMonthRaw = Transaction::selectRaw('MONTH(date) as month, SUM(amount) as total')
+        $incomeByMonthRaw = Transaction::selectRaw($this->datePart('month') . ' as month, SUM(amount) as total')
             ->where('user_id', $userId)
             ->where('type', 'income')
             ->whereYear('date', $chartYear)
             ->groupBy('month')
             ->pluck('total', 'month');
 
-        $expenseByMonthRaw = Transaction::selectRaw('MONTH(date) as month, SUM(amount) as total')
+        $expenseByMonthRaw = Transaction::selectRaw($this->datePart('month') . ' as month, SUM(amount) as total')
             ->where('user_id', $userId)
             ->where('type', 'expense')
             ->whereYear('date', $chartYear)
@@ -171,14 +179,14 @@ class DashboardController extends Controller
         $expenseByCategory = $this->getCategorySummary($userId, 'expense', $chartRangeStart, $chartRangeEnd);
 
         // ---- Gráfica 5: Ingresos vs Gastos por año — fija, histórico completo ----
-        $yearlyIncome = Transaction::selectRaw('YEAR(date) as year, SUM(amount) as total')
+        $yearlyIncome = Transaction::selectRaw($this->datePart('year') . ' as year, SUM(amount) as total')
             ->where('user_id', $userId)
             ->where('type', 'income')
             ->groupBy('year')
             ->orderBy('year')
             ->pluck('total', 'year');
 
-        $yearlyExpense = Transaction::selectRaw('YEAR(date) as year, SUM(amount) as total')
+        $yearlyExpense = Transaction::selectRaw($this->datePart('year') . ' as year, SUM(amount) as total')
             ->where('user_id', $userId)
             ->where('type', 'expense')
             ->groupBy('year')
@@ -284,6 +292,20 @@ class DashboardController extends Controller
             },
             default => 'de ' . $format($start, 'F Y'),
         };
+    }
+
+    /**
+     * Expresión SQL para extraer el año o el mes de `date`.
+     * MySQL usa YEAR()/MONTH(); SQLite (las pruebas) usa strftime.
+     */
+    private function datePart(string $part): string
+    {
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            $format = $part === 'year' ? '%Y' : '%m';
+            return "CAST(strftime('{$format}', date) AS INTEGER)";
+        }
+
+        return $part === 'year' ? 'YEAR(date)' : 'MONTH(date)';
     }
 
     private function getPeriodRange(string $period, Request $request): array
