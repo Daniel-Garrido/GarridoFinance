@@ -101,9 +101,6 @@
                     <a href="{{ route('profile.index') }}" class="gf-user-item" role="menuitem">
                         <i class="ph-duotone ph-user-circle"></i> Mi perfil
                     </a>
-                    <a href="" class="gf-user-item" role="menuitem">
-                        <i class="ph-duotone ph-gear-six"></i> Ajustes
-                    </a>
 
                     <div class="gf-user-divider"></div>
 
@@ -171,12 +168,6 @@
                             @if (request()->routeIs('profile.*')) aria-current="page" @endif>
                             <span class="gf-side-icon"><i class="ph-duotone ph-user-circle"></i></span>
                             <span class="gf-side-text">Perfil</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="" class="gf-side-link {{ request()->routeIs('settings.*') ? 'active' : '' }}">
-                            <span class="gf-side-icon"><i class="ph-duotone ph-gear-six"></i></span>
-                            <span class="gf-side-text">Ajustes</span>
                         </a>
                     </li>
                 </ul>

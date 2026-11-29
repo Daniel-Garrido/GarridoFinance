@@ -115,16 +115,6 @@
                             </div>
                         </div>
 
-                        {{-- Términos --}}
-                        <div class="form-check mb-4">
-                            <input class="form-check-input" type="checkbox" id="terms" required>
-                            <label class="form-check-label small text-secondary" for="terms">
-                                Acepto los
-                                <a href="#" style="color:#534AB7;">Términos de servicio</a>
-                                y la
-                                <a href="#" style="color:#534AB7;">Política de privacidad</a>
-                            </label>
-                        </div>
 
                         {{-- Botón submit --}}
                         <button type="submit" class="auth-submit btn w-100 text-white fw-medium mb-3"

@@ -130,7 +130,8 @@ class TransactionController extends Controller
         return [
             'date' => 'required|date',
             'type' => 'required|in:income,expense',
-            'amount' => 'required|numeric|min:0.01',
+            // La columna es decimal(12,2): más de esto daría error 500 al guardar
+            'amount' => 'required|numeric|min:0.01|max:9999999999.99',
             'account_id' => ['required', Rule::exists('accounts', 'id')->where('user_id', $userId)],
             'category_id' => [
                 'required',
@@ -146,6 +147,7 @@ class TransactionController extends Controller
     {
         return [
             'category_id.exists' => 'La categoría no corresponde al tipo de transacción.',
+            'amount.max' => 'El monto no puede ser mayor a 9,999,999,999.99.',
         ];
     }
 }

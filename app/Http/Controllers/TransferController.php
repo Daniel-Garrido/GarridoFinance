@@ -107,7 +107,8 @@ class TransferController extends Controller
 
         return [
             'date' => 'required|date',
-            'amount' => 'required|numeric|min:0.01',
+            // La columna es decimal(12,2): más de esto daría error 500 al guardar
+            'amount' => 'required|numeric|min:0.01|max:9999999999.99',
             'from_account_id' => ['required', $ownAccount],
             'to_account_id' => ['required', $ownAccount, 'different:from_account_id'],
             'description' => 'nullable|string|max:255',
@@ -120,6 +121,7 @@ class TransferController extends Controller
             'from_account_id.exists' => 'La cuenta origen seleccionada no es válida.',
             'to_account_id.exists' => 'La cuenta destino seleccionada no es válida.',
             'to_account_id.different' => 'La cuenta destino debe ser distinta de la cuenta origen.',
+            'amount.max' => 'El monto no puede ser mayor a 9,999,999,999.99.',
         ];
     }
 }
