@@ -8,6 +8,7 @@ use App\Models\PaymentMethod;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 
@@ -107,6 +108,8 @@ class TransactionController extends Controller
 
     public function update(Request $request, Transaction $transaction)
     {
+        Gate::authorize('update', $transaction);
+
         $validated = $request->validate($this->rules($request), $this->messages());
 
         $transaction->update([
@@ -128,6 +131,8 @@ class TransactionController extends Controller
 
     public function destroy(Transaction $transaction)
     {
+        Gate::authorize('delete', $transaction);
+
         $transaction->delete();
 
         return redirect()

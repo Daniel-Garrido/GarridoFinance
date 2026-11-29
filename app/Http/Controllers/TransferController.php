@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Transfer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class TransferController extends Controller
@@ -88,6 +89,8 @@ class TransferController extends Controller
 
     public function update(Request $request, Transfer $transfer)
     {
+        Gate::authorize('update', $transfer);
+
         $validated = $request->validate($this->rules(), $this->messages());
 
         $transfer->update([
@@ -106,6 +109,8 @@ class TransferController extends Controller
 
     public function destroy(Transfer $transfer)
     {
+        Gate::authorize('delete', $transfer);
+
         $transfer->delete();
 
         return redirect()

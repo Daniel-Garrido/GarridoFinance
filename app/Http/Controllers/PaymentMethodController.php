@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\PaymentMethod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class PaymentMethodController extends Controller
 {
@@ -55,6 +56,8 @@ class PaymentMethodController extends Controller
 
     public function update(Request $request, PaymentMethod $paymentMethod)
     {
+        Gate::authorize('update', $paymentMethod);
+
         $validated = $request->validate([
             'name' => 'required|string|max:100',
             'is_active' => 'required|boolean',
@@ -69,6 +72,8 @@ class PaymentMethodController extends Controller
 
     public function destroy(PaymentMethod $paymentMethod)
     {
+        Gate::authorize('delete', $paymentMethod);
+
         $paymentMethod->delete();
 
         return redirect()->back()

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class CategoryController extends Controller
@@ -61,6 +62,8 @@ class CategoryController extends Controller
 
     public function update(Request $request, Category $category)
     {
+        Gate::authorize('update', $category);
+
         $validated = $request->validate($this->rules());
 
         $category->update($validated);
@@ -72,6 +75,8 @@ class CategoryController extends Controller
 
     public function destroy(Category $category)
     {
+        Gate::authorize('delete', $category);
+
         $category->delete();
 
         return redirect()->back()

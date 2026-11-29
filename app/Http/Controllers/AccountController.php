@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class AccountController extends Controller
@@ -79,6 +80,8 @@ class AccountController extends Controller
 
     public function update(Request $request, Account $account)
     {
+        Gate::authorize('update', $account);
+
         $validated = $request->validate($this->rules());
 
         $account->update($validated);
@@ -90,6 +93,8 @@ class AccountController extends Controller
 
     public function destroy(Account $account)
     {
+        Gate::authorize('delete', $account);
+
         $account->delete();
 
         return redirect()->back()
