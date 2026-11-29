@@ -51,11 +51,6 @@ class AccountController extends Controller
         return view('accounts.index', compact('accounts', 'search', 'totalBalance'));
     }
 
-    public function create()
-    {
-        return view('accounts.create');
-    }
-
     public function store(Request $request)
     {
         $validated = $request->validate($this->rules());
@@ -66,16 +61,6 @@ class AccountController extends Controller
 
         return redirect()->route('accounts.index')
             ->with('success', 'Cuenta creada correctamente');
-    }
-
-    public function show(Account $account)
-    {
-        //
-    }
-
-    public function edit(Account $account)
-    {
-        return view('accounts.edit', compact('account'));
     }
 
     public function update(Request $request, Account $account)
@@ -94,6 +79,14 @@ class AccountController extends Controller
     public function destroy(Account $account)
     {
         Gate::authorize('delete', $account);
+
+        // Borrarla dejaría huérfanos sus movimientos (la base de datos lo impide)
+        if ($account->transactions()->exists()
+            || $account->outgoingTransfers()->exists()
+            || $account->incomingTransfers()->exists()) {
+            return redirect()->back()
+                ->with('error', 'Esta cuenta tiene movimientos, así que no se puede eliminar. Desactívala para ocultarla sin perder tu historial.');
+        }
 
         $account->delete();
 

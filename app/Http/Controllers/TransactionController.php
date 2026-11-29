@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
-
 class TransactionController extends Controller
 {
     // Transacciones por página en el listado
@@ -66,15 +65,6 @@ class TransactionController extends Controller
         return view('transactions.index', compact('transactions', 'accounts', 'categories', 'paymentMethods', 'search'));
     }
 
-    public function create()
-    {
-        $accounts = Account::where('is_active', 1)->orderBy('name')->get();
-        $categories = Category::where('is_active', 1)->orderBy('name')->get();
-        $paymentMethods = PaymentMethod::where('is_active', 1)->orderBy('name')->get();
-
-        return view('transactions.create', compact('accounts', 'categories', 'paymentMethods'));
-    }
-
     public function store(Request $request)
     {
         $validated = $request->validate($this->rules($request), $this->messages());
@@ -95,15 +85,6 @@ class TransactionController extends Controller
         return redirect()
             ->back()
             ->with('success', 'Transacción creada correctamente.');
-    }
-
-    public function edit(Transaction $transaction)
-    {
-        $accounts = Account::where('is_active', 1)->orderBy('name')->get();
-        $categories = Category::where('is_active', 1)->orderBy('name')->get();
-        $paymentMethods = PaymentMethod::where('is_active', 1)->orderBy('name')->get();
-
-        return view('transactions.edit', compact('transaction', 'accounts', 'categories', 'paymentMethods'));
     }
 
     public function update(Request $request, Transaction $transaction)

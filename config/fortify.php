@@ -143,9 +143,13 @@ return [
     |
     */
 
-    'features' => [
-        Features::registration(),
-        Features::resetPasswords(),
+    'features' => array_filter([
+        // La app es de un solo usuario: el registro solo se abre con
+        // REGISTRATION_ENABLED=true para crear la cuenta, y luego se cierra.
+        env('REGISTRATION_ENABLED', false) ? Features::registration() : null,
+        // Sin correo configurado no hay recuperación de contraseña; si se olvida,
+        // se cambia desde el servidor (php artisan tinker).
+        // Features::resetPasswords(),
         // Features::emailVerification(),
         Features::updateProfileInformation(),
         Features::updatePasswords(),
@@ -155,6 +159,6 @@ return [
         //     'confirmPassword' => true,
         //     // 'window' => 0,
         // ]),
-    ],
+    ]),
 
 ];

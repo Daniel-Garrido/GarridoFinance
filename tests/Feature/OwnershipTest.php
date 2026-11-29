@@ -151,6 +151,13 @@ class OwnershipTest extends TestCase
     {
         [$route, $model] = $this->resource($key);
 
+        // Cuentas, categorías y métodos con movimientos no se pueden borrar
+        // (ver DeleteProtectionTest), así que aquí se quitan los movimientos antes.
+        if (in_array($key, ['account', 'category', 'paymentMethod'], true)) {
+            $this->transaction->delete();
+            $this->transfer->delete();
+        }
+
         $this->actingAs($this->owner)
             ->delete(route("$route.destroy", $model))
             ->assertRedirect();

@@ -35,11 +35,6 @@ class CategoryController extends Controller
         return view('categories.index', compact('categories', 'type'));
     }
 
-    public function create()
-    {
-        return view('categories.create');
-    }
-
     public function store(Request $request)
     {
         $validated = $request->validate($this->rules());
@@ -53,11 +48,6 @@ class CategoryController extends Controller
 
         return redirect()->route('categories.index')
             ->with('success', 'Categoría creada correctamente');
-    }
-
-    public function edit(Category $category)
-    {
-        return view('categories.edit', compact('category'));
     }
 
     public function update(Request $request, Category $category)
@@ -76,6 +66,12 @@ class CategoryController extends Controller
     public function destroy(Category $category)
     {
         Gate::authorize('delete', $category);
+
+        // Borrarla dejaría huérfanas sus transacciones (la base de datos lo impide)
+        if ($category->transactions()->exists()) {
+            return redirect()->back()
+                ->with('error', 'Esta categoría tiene transacciones, así que no se puede eliminar. Desactívala para ocultarla sin perder tu historial.');
+        }
 
         $category->delete();
 

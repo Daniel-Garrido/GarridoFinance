@@ -27,11 +27,6 @@ class PaymentMethodController extends Controller
         return view('payment-methods.index', compact('paymentMethods'));
     }
 
-    public function create()
-    {
-        return view('payment-methods.create');
-    }
-
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -47,11 +42,6 @@ class PaymentMethodController extends Controller
 
         return redirect()->route('payment-methods.index')
             ->with('success', 'Método de pago creado correctamente');
-    }
-
-    public function edit(PaymentMethod $paymentMethod)
-    {
-        return view('payment-methods.edit', compact('paymentMethod'));
     }
 
     public function update(Request $request, PaymentMethod $paymentMethod)
@@ -73,6 +63,12 @@ class PaymentMethodController extends Controller
     public function destroy(PaymentMethod $paymentMethod)
     {
         Gate::authorize('delete', $paymentMethod);
+
+        // Borrarlo dejaría huérfanas sus transacciones (la base de datos lo impide)
+        if ($paymentMethod->transactions()->exists()) {
+            return redirect()->back()
+                ->with('error', 'Este método de pago tiene transacciones, así que no se puede eliminar. Desactívalo para ocultarlo sin perder tu historial.');
+        }
 
         $paymentMethod->delete();
 

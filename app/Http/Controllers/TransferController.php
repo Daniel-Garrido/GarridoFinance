@@ -51,15 +51,6 @@ class TransferController extends Controller
         return view('transfers.index', compact('transfers', 'accounts', 'search'));
     }
 
-    public function create()
-    {
-        $accounts = Account::where('is_active', 1)
-            ->orderBy('name')
-            ->get();
-
-        return view('transfers.create', compact('accounts'));
-    }
-
     public function store(Request $request)
     {
         $validated = $request->validate($this->rules(), $this->messages());
@@ -76,15 +67,6 @@ class TransferController extends Controller
         return redirect()
             ->route('transfers.index')
             ->with('success', 'Transferencia creada correctamente.');
-    }
-
-    public function edit(Transfer $transfer)
-    {
-        $accounts = Account::where('is_active', 1)
-            ->orderBy('name')
-            ->get();
-
-        return view('transfers.edit', compact('transfer', 'accounts'));
     }
 
     public function update(Request $request, Transfer $transfer)

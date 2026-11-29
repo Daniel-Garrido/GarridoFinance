@@ -114,6 +114,11 @@
     color: var(--gf-income);
 }
 
+[data-theme="dark"] .gf-alert-error {
+    border-color: rgba(224, 82, 116, 0.35);
+    color: var(--gf-expense);
+}
+
 /* ---------- Formularios (Bootstrap) ---------- */
 [data-theme="dark"] .form-control,
 [data-theme="dark"] .form-select {

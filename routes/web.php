@@ -19,11 +19,11 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
 
-    Route::resource('accounts', AccountController::class);
-    Route::resource('categories', CategoryController::class);
-    Route::resource('payment-methods', PaymentMethodController::class);
-    Route::resource('transactions', TransactionController::class);
-    Route::resource('transfers', TransferController::class);
+    Route::resource('accounts', AccountController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('categories', CategoryController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('payment-methods', PaymentMethodController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('transactions', TransactionController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('transfers', TransferController::class)->only(['index', 'store', 'update', 'destroy']);
 
     // Perfil: datos personales y contraseña usan las rutas de Fortify
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');

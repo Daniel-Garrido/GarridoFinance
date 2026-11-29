@@ -92,9 +92,13 @@ class ProfileController extends Controller
 
         Auth::guard('web')->logout();
 
-        // Las llaves foráneas borran en cascada cuentas, categorías, métodos de pago,
-        // transacciones y transferencias del usuario
-        $user->delete();
+        // Primero los movimientos: cuentas, categorías y métodos ya no se borran si
+        // tienen movimientos (restrict). Lo demás cae en cascada por user_id.
+        DB::transaction(function () use ($user) {
+            $user->transactions()->delete();
+            $user->transfers()->delete();
+            $user->delete();
+        });
 
         if ($photo) {
             Storage::disk('public')->delete($photo);

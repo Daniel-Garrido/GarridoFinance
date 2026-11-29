@@ -66,6 +66,14 @@
             </div>
         @endif
 
+        @if (session('error'))
+            <div class="gf-alert gf-alert-error alert alert-dismissible fade show mb-0" role="alert">
+                <i class="bi bi-exclamation-circle"></i>
+                {{ session('error') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        @endif
+
         {{-- Tabla de categorías --}}
         <section class="gf-panel">
             <div class="gf-panel-head">
