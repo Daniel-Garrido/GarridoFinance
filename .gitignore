@@ -25,3 +25,6 @@ Thumbs.db
 
 # Reportes locales
 *.xlsx
+
+# Mockup de diseño: solo local, no se sube
+/Personal finance app mockup/
