@@ -1,6 +1,6 @@
 # GarridoFinance
 
-Aplicación web de finanzas personales hecha con Laravel 12. Registra tus cuentas, ingresos, gastos y transferencias, y te muestra en un solo panel cuánto tienes, en qué gastas y cómo cambian tus finanzas mes a mes.
+Aplicación web de finanzas personales hecha con Laravel 12. Registra tus cuentas, ingresos, gastos y transferencias, y te muestra en un solo panel cuánto tienes, en qué gastas y cómo cambian tus finanzas mes a mes. Funciona en escritorio y en celular, con modo claro y oscuro.
 
 ![Dashboard de GarridoFinance](docs/screenshots/dashboard.png)
 
@@ -15,22 +15,27 @@ Llevar las finanzas en hojas de cálculo o en notas sueltas hace difícil saber 
 - **Transferencias entre cuentas propias** (por ejemplo, del banco al ahorro), sin que cuenten como ingreso o gasto.
 - **Historial importable desde Excel**, para empezar con los datos que ya tienes.
 
-Está pensada para una persona que quiere controlar su dinero sin depender de una app bancaria. Cada usuario ve solo su información. Los montos están en pesos mexicanos (MXN) y las fechas en español.
+Está pensada para una persona que quiere controlar su dinero sin depender de una app bancaria. Los montos están en pesos mexicanos (MXN) y las fechas en español.
 
 ## Funcionalidades
 
 | Módulo | Qué permite |
 | --- | --- |
-| **Dashboard** | Ingresos, gastos y balance total del periodo elegido; gráficas de ingresos y gastos por mes y por categoría; comparativa anual; últimas 10 transacciones y saldo de cada cuenta. |
-| **Cuentas** | Crear, editar, desactivar y eliminar cuentas de tipo efectivo, banco, tarjeta o ahorro, con su saldo calculado. |
+| **Dashboard** | Totales del año y resumen del periodo elegido (semana, mes o año); gráficas de ingresos y gastos por mes y por categoría; comparativa anual; últimas 10 transacciones y saldo de cada cuenta. |
+| **Cuentas** | Cuentas de tipo efectivo, banco, tarjeta o ahorro, con su saldo calculado y el saldo total de todas. |
 | **Categorías** | Categorías de ingreso y de gasto, con filtro por tipo. |
 | **Métodos de pago** | Crédito, débito, efectivo, transferencia u otros. |
-| **Transacciones** | Ingresos y gastos con cuenta, categoría, método de pago y descripción. Filtros por tipo, categoría y periodo (día, semana, mes o año), y búsqueda. |
+| **Transacciones** | Ingresos y gastos con cuenta, categoría, método de pago y descripción. Filtros por tipo, categoría y periodo, y búsqueda. |
 | **Transferencias** | Movimientos de dinero entre dos cuentas propias, con filtro por periodo y búsqueda. |
 | **Perfil** | Datos personales, cambio de contraseña, foto de perfil, resumen de la cuenta y eliminación de la cuenta. |
-| **Acceso** | Registro e inicio de sesión, con un límite de 5 intentos por minuto. |
+| **Acceso** | Inicio de sesión con un límite de 5 intentos por minuto. El registro está cerrado por defecto (ver [Crear tu usuario](#crear-tu-usuario)). |
 
-Todos los listados tienen paginación, conservan los filtros al cambiar de página y se manejan con ventanas modales para crear, editar y eliminar sin salir de la pantalla.
+Todos los listados tienen paginación, conservan los filtros al cambiar de página y usan ventanas modales para crear, editar y eliminar sin salir de la pantalla.
+
+**Protección de datos:**
+
+- Cada usuario solo puede ver, editar y eliminar sus propios registros.
+- Una cuenta, categoría o método de pago con movimientos no se puede eliminar. La app sugiere desactivarlo para ocultarlo sin perder el historial.
 
 ### Capturas
 
@@ -39,10 +44,18 @@ Todos los listados tienen paginación, conservan los filtros al cambiar de pági
 | ![Transacciones](docs/screenshots/transacciones.png) | ![Transferencias](docs/screenshots/transferencias.png) |
 | **Cuentas** | **Categorías** |
 | ![Cuentas](docs/screenshots/cuentas.png) | ![Categorías](docs/screenshots/categorias.png) |
-| **Perfil** | **Inicio de sesión** |
-| ![Perfil](docs/screenshots/perfil.png) | ![Inicio de sesión](docs/screenshots/login.png) |
+| **Métodos de pago** | **Perfil** |
+| ![Métodos de pago](docs/screenshots/metodos-pago.png) | ![Perfil](docs/screenshots/perfil.png) |
+| **Modo oscuro** | **Inicio de sesión** |
+| ![Dashboard en modo oscuro](docs/screenshots/dashboard-oscuro.png) | ![Inicio de sesión](docs/screenshots/login.png) |
 
-> Las capturas usan un usuario de demostración con datos inventados.
+**En el celular**, el menú lateral se desliza, los filtros se compactan y las tablas se vuelven filas desplegables:
+
+| Dashboard | Transacciones (modo oscuro) |
+| --- | --- |
+| <img src="docs/screenshots/movil-dashboard.png" alt="Dashboard en celular" width="300"> | <img src="docs/screenshots/movil-transacciones.png" alt="Transacciones en celular" width="300"> |
+
+> Las capturas usan un usuario de prueba con datos inventados.
 
 ---
 
@@ -53,25 +66,28 @@ Todos los listados tienen paginación, conservan los filtros al cambiar de pági
 | Backend | PHP 8.2+, Laravel 12 |
 | Autenticación | Laravel Fortify |
 | Base de datos | MySQL 8 / MariaDB 10.4+ |
-| Vistas | Blade, Bootstrap 5.3 y Bootstrap Icons (CDN) |
-| Gráficas | Chart.js |
+| Vistas | Blade, Bootstrap 5.3, Bootstrap Icons y Phosphor Icons (CDN) |
+| Gráficas | Chart.js 4.6.2 (CDN, versión fija) |
 | Fechas | Carbon (en español, zona horaria `America/Mexico_City`) |
 | Importación | PhpSpreadsheet |
+| Pruebas | PHPUnit con SQLite en memoria |
 
 Es un monolito Laravel que renderiza todo en el servidor con Blade, sin API ni framework de JavaScript. Los estilos y scripts propios están en `public/css` y `public/js` y se cargan directamente, así que **no hace falta compilar assets**. Vite y Tailwind vienen configurados por Laravel, pero no se usan.
 
 ## Cómo funciona
 
-- **Multiusuario**: todas las tablas de negocio tienen `user_id`, y cada consulta filtra por el usuario autenticado.
+- **Multiusuario**: todas las tablas de negocio tienen `user_id`, y cada consulta filtra por el usuario autenticado. Editar y eliminar pasan por una Policy por modelo: si el registro es de otro usuario, la respuesta es 404.
 - **Libro de movimientos**: los saldos no se guardan en la base de datos. Cada vez que se consultan se calculan sumando los movimientos:
 
   ```
   saldo = ingresos − gastos + transferencias recibidas − transferencias enviadas
   ```
 
-- **Validación de pertenencia**: una transacción o transferencia solo acepta cuentas, categorías y métodos de pago del mismo usuario. La categoría debe coincidir con el tipo de movimiento (ingreso o gasto).
+- **Validación de pertenencia**: una transacción o transferencia solo acepta cuentas, categorías y métodos de pago del mismo usuario. La categoría debe coincidir con el tipo de movimiento (ingreso o gasto). El monto va de 0.01 a 9,999,999,999.99.
+- **Borrado protegido**: las llaves foráneas de `transactions` y `transfers` usan `restrict`, así que la base de datos tampoco permite borrar un catálogo con movimientos. Eliminar el usuario sí borra todos sus datos.
 - **Catálogos inactivos**: al crear un movimiento solo se ofrecen cuentas, categorías y métodos activos. Al editarlo también aparecen los inactivos, para no perder el valor guardado.
 - **Una vista por módulo**: crear, editar y eliminar se hacen en modales dentro del listado. Si una validación falla, el modal se vuelve a abrir con los datos y el error en cada campo.
+- **Modo oscuro**: se activa con el botón de luna/sol del header y se recuerda en el navegador (`localStorage`).
 
 ### Modelo de datos
 
@@ -98,16 +114,18 @@ app/
 ├── Actions/Fortify/          # Registro, perfil y contraseña
 ├── Console/Commands/         # Comando import:transactions
 ├── Http/Controllers/         # Un controlador por módulo
-└── Models/                   # Modelos y trait HasMovementDate (fechas y filtro por periodo)
+├── Models/                   # Modelos y trait HasMovementDate (fechas y filtro por periodo)
+└── Policies/                 # Quién puede editar y eliminar cada registro
 database/migrations/          # Tablas de la app
 public/
-├── css/                      # Estilos: style, dashboard, components y uno por vista
-└── js/                       # Gráficas del dashboard y filtros
+├── css/                      # Estilos: style, dashboard, components, dark y uno por vista
+└── js/                       # Gráficas, filtros, formularios y filas desplegables en móvil
 resources/views/
 ├── layouts/app.blade.php     # Header, menú lateral y contenido
 ├── components/               # Paginación, filtros, avatar, tarjetas, gráficas
 └── <módulo>/index.blade.php  # Una vista por módulo
 routes/web.php                # Rutas propias (las de Fortify se registran solas)
+tests/Feature/                # Pruebas de permisos, borrado, filtros y pantallas
 docs/screenshots/             # Capturas del README
 ```
 
@@ -147,18 +165,30 @@ php artisan storage:link
 php artisan serve
 ```
 
-7. Abre `http://localhost:8000/register` y crea tu usuario.
-
 > No uses `php artisan migrate --seed`: el `DatabaseSeeder` todavía depende de factories que no existen.
+
+### Crear tu usuario
+
+La app está pensada para un solo usuario, así que el registro está cerrado por defecto:
+
+1. Pon `REGISTRATION_ENABLED=true` en el `.env`.
+2. Abre `/register` y crea tu usuario.
+3. Vuelve a poner `REGISTRATION_ENABLED=false`. Si usas `php artisan config:cache`, ejecútalo de nuevo después de cada cambio.
+
+Tampoco hay recuperación de contraseña por correo. Si la olvidas, cámbiala desde el servidor:
+
+```bash
+php artisan tinker --execute="App\Models\User::where('email', 'tu@correo.com')->first()->update(['password' => bcrypt('NuevaContraseña')]);"
+```
 
 ### Variables de entorno relevantes
 
 | Variable | Valor por defecto | Nota |
 | --- | --- | --- |
 | `DB_DATABASE` | `sistemafiannzaspersonales` | Nombre de la base de datos |
+| `REGISTRATION_ENABLED` | `false` | Ábrelo solo para crear tu usuario |
 | `SESSION_DRIVER` | `database` | Se usa para mostrar el último acceso en el perfil |
 | `CACHE_STORE` | `database` | Guarda el límite de intentos de inicio de sesión |
-| `MAIL_MAILER` | `log` | Los correos no se envían; se escriben en `storage/logs` |
 | `APP_DEBUG` | `true` | Cámbialo a `false` en producción |
 
 ## Importar movimientos desde Excel
@@ -186,10 +216,27 @@ El archivo se lee desde su hoja activa, y la primera fila debe ser el encabezado
 
 Toda la importación corre en una sola transacción: si una fila falla, no se guarda nada. El comando no detecta duplicados, así que importar dos veces el mismo archivo duplica los movimientos.
 
+> Los archivos `.xlsx` están en `.gitignore` para que tus reportes no se suban al repositorio.
+
+## Pruebas
+
+```bash
+php artisan test
+```
+
+Las pruebas usan SQLite en memoria, así que no tocan tu base de datos. Cubren:
+- que nadie pueda editar o eliminar registros de otro usuario;
+- el borrado protegido de catálogos con movimientos;
+- los filtros del Dashboard;
+- el monto máximo;
+- el registro cerrado;
+- que cada pantalla cargue con datos.
+
 ## Comandos útiles
 
 | Comando | Para qué |
 | --- | --- |
+| `php artisan test` | Ejecuta las pruebas |
 | `php artisan route:list --except-vendor` | Lista las rutas propias |
 | `php artisan view:clear` | Limpia las vistas compiladas si un cambio de Blade no se refleja |
 | `php artisan migrate:fresh` | Borra y vuelve a crear todas las tablas (**se pierden todos los datos**) |
@@ -199,15 +246,24 @@ Toda la importación corre en una sola transacción: si una fila falla, no se gu
 
 ## Estado del proyecto
 
-El MVP está entre 80 % y 85 %: toda la funcionalidad principal existe y tiene su diseño final. Falta lo siguiente para darlo por terminado:
+**La V1 está terminada.** Tiene toda la funcionalidad principal, el diseño final en escritorio y celular, y la seguridad necesaria para publicarse:
 
-- [ ] Comprobar que el registro pertenece al usuario al editar y eliminar
-- [ ] Evitar que borrar una cuenta, categoría o método de pago elimine sus movimientos
-- [ ] Vistas para recuperar la contraseña y configuración de correo
-- [ ] Limitar las rutas de recursos a las que tienen vista
-- [ ] Mensajes de validación en español (`APP_LOCALE=es`)
+- [x] Comprobar que el registro pertenece al usuario al editar y eliminar
+- [x] Evitar que borrar una cuenta, categoría o método de pago elimine sus movimientos
+- [x] Limitar las rutas a las que tienen pantalla
+- [x] Registro cerrado y sin recuperación por correo (app de un solo usuario)
+- [x] Dependencias actualizadas, sin alertas de `composer audit`
+- [x] Diseño responsivo y modo oscuro
 
-**Después del MVP:** pantalla de ajustes (moneda, idioma, formato de fecha), verificación en dos pasos, exportación a CSV y presupuestos por categoría con alertas.
+**Siguiente paso:** publicar la app en un hosting.
+
+**Después de la V1:**
+- pantalla de ajustes (moneda, idioma, formato de fecha);
+- mensajes de validación de Laravel en español;
+- páginas de error propias;
+- verificación en dos pasos;
+- exportación a CSV;
+- presupuestos por categoría con alertas.
 
 ## Autor
 
