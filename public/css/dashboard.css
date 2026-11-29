@@ -1,0 +1,796 @@
+:root {
+    --sidebar-width: 240px;
+    --navbar-height: 70px; /* ajusta al alto real de tu navbar */
+}
+
+/* Navbar fijo arriba */
+.content-nav {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--navbar-height);
+    z-index: 1030;
+}
+
+/* Sidebar fijo debajo del navbar */
+.sidebar {
+    position: fixed;
+    top: var(--navbar-height);
+    left: 0;
+    width: var(--sidebar-width);
+    height: calc(100vh - var(--navbar-height));
+    /* En el celular 100vh incluye la zona que tapa la barra del navegador; dvh mide solo lo visible */
+    height: calc(100dvh - var(--navbar-height));
+    overflow-y: auto;
+    z-index: 1020;
+}
+
+/* Empuja el contenido para que no quede debajo del sidebar/navbar */
+.content-main {
+    margin-left: var(--sidebar-width);
+    margin-top: var(--navbar-height);
+    padding: 1.5rem;
+    width: 100%;
+}
+
+
+/* Menú lateral plegable: animación de abrir / cerrar */
+.sidebar {
+    transition: transform 0.25s ease;
+}
+
+.content-main {
+    transition: margin-left 0.25s ease;
+}
+
+body.sidebar-collapsed .sidebar {
+    transform: translateX(-100%);
+}
+
+body.sidebar-collapsed .content-main {
+    margin-left: 0;
+}
+
+/* Botón para abrir / cerrar el menú (en el header) */
+.content-nav-toggle {
+    width: 2.5rem;
+    height: 2.5rem;
+    /* Sin fondo ni borde, igual que en móvil: solo el ícono */
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    flex: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.2s ease;
+}
+
+/* Al pasar el cursor solo cambia el color del ícono a lavanda, sin fondo */
+.content-nav-toggle:hover {
+    background-color: transparent;
+    color: var(--gf-primary-border);
+}
+
+/* Contorno solo al navegar con teclado (Tab), para no perder la accesibilidad */
+.content-nav-toggle:focus-visible {
+    outline: 2px solid var(--gf-primary-border);
+    outline-offset: 2px;
+}
+
+/* Fondo oscuro detrás del menú en móvil (oculto en escritorio) */
+.sidebar-backdrop {
+    display: none;
+}
+
+/* Responsive: en móvil el menú es un panel deslizable que empieza cerrado */
+@media (max-width: 768px) {
+    :root {
+        --navbar-height: 60px;
+    }
+
+    .content-nav {
+        padding: 8px 12px !important;
+    }
+
+    .content-nav-container {
+        gap: 8px !important;
+        min-width: 0;
+    }
+
+    /* En móvil el header solo muestra el botón del menú y el perfil */
+    .content-nav-img,
+    .content-nav-title {
+        display: none !important;
+    }
+
+    /* Sin borde ni fondo: en móvil el hover se queda "pegado" después de tocar */
+    .content-nav-toggle,
+    .content-nav-toggle:hover,
+    .content-nav-toggle:focus,
+    .content-nav-toggle:active {
+        border: none;
+        background-color: transparent;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .sidebar {
+        width: min(80vw, 280px);
+        transform: translateX(-100%);
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15) !important;
+    }
+
+    body.sidebar-open .sidebar {
+        transform: translateX(0);
+    }
+
+    .sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: var(--navbar-height) 0 0 0;
+        background: rgba(15, 10, 40, 0.45);
+        z-index: 1010;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+    }
+
+    body.sidebar-open .sidebar-backdrop {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    /* Evita que el fondo se desplace con el menú abierto */
+    body.sidebar-open {
+        overflow: hidden;
+    }
+
+    .content-main,
+    body.sidebar-collapsed .content-main {
+        margin-left: 0;
+        padding: 1rem 0.5rem;
+        min-width: 0;
+    }
+}
+
+/* ============================================================
+   DASHBOARD (paleta del mockup, superficies planas)
+   ============================================================ */
+/* .gf-page: mismo contenedor para el resto de vistas */
+.gf-dashboard,
+.gf-page {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    padding: 1.5% 2.5% 4%;
+}
+
+/* Encabezado */
+.gf-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+}
+
+.gf-header h1 {
+    margin: 0 0 0.3rem;
+    font-family: var(--gf-font-title);
+    font-weight: 700;
+    font-size: 1.6rem;
+    letter-spacing: -0.03em;
+}
+
+.gf-header p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--gf-muted);
+}
+
+.gf-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.gf-avatar {
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    background: var(--gf-primary-soft);
+    color: var(--gf-primary-hover);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.8rem;
+    flex: none;
+}
+
+/* Botones */
+.gf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 0.65rem 1.4rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.gf-btn-primary {
+    background: var(--gf-primary);
+    color: #fff;
+}
+
+.gf-btn-primary:hover {
+    background: var(--gf-primary-hover);
+    color: #fff;
+}
+
+.gf-btn-soft {
+    background: var(--gf-primary-soft);
+    color: var(--gf-primary-hover);
+}
+
+.gf-btn-soft:hover {
+    background: #E0D8FF;
+    color: var(--gf-primary-hover);
+}
+
+.gf-btn-icon {
+    background: var(--gf-surface);
+    border-color: var(--gf-input-border);
+    color: var(--gf-subtle);
+    padding: 0.65rem 0.8rem;
+}
+
+.gf-btn-icon:hover {
+    border-color: var(--gf-expense-chart);
+    color: var(--gf-expense);
+}
+
+/* Tarjeta base */
+.gf-card {
+    background: var(--gf-surface);
+    border: 1px solid var(--gf-border);
+    border-radius: 16px;
+    padding: 1.5rem 4%;
+    min-width: 0;
+}
+
+.gf-card-title {
+    margin: 0 0 0.2rem;
+    font-family: var(--gf-font-title);
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+
+.gf-card-subtitle {
+    margin: 0 0 0.6rem;
+    font-size: 0.75rem;
+    color: var(--gf-subtle);
+}
+
+.gf-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.6rem;
+}
+
+.gf-link {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--gf-primary);
+    text-decoration: none;
+}
+
+.gf-link:hover {
+    color: var(--gf-primary-hover);
+}
+
+/* Formularios de filtro */
+.gf-filter {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+}
+
+.gf-filter.gf-card {
+    padding: 1.25rem 2%;
+}
+
+.gf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    flex: 1;
+    min-width: 9rem;
+    max-width: 22%;
+}
+
+.gf-field label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--gf-muted);
+    margin: 0;
+}
+
+.gf-field .form-select,
+.gf-field .form-control {
+    border: 1px solid var(--gf-input-border);
+    border-radius: 10px;
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--gf-ink);
+}
+
+.gf-field .form-select:hover,
+.gf-field .form-control:hover,
+.gf-field .form-select:focus,
+.gf-field .form-control:focus {
+    border-color: var(--gf-primary-border);
+    box-shadow: none;
+}
+
+.gf-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+/* Filtro compacto en una sola fila (no baja de línea) */
+.gf-filter-inline {
+    flex-wrap: nowrap;
+    gap: 0.6rem;
+}
+
+.gf-filter-inline.gf-card {
+    padding: 0.75rem 1rem;
+}
+
+/* En escritorio los campos no se estiran a todo el ancho */
+.gf-filter-inline .gf-field {
+    flex: 0 1 12rem;
+    min-width: 0;
+    max-width: none;
+}
+
+.gf-filter-inline .gf-filter-actions {
+    flex: none;
+}
+
+/* Tarjetas de resumen */
+.gf-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+    gap: 1rem;
+}
+
+.gf-stat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.gf-stat-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--gf-subtle);
+}
+
+/* Títulos "Total de 2026" y "Resumen de ...": más grandes y más marcados */
+.gf-summary-card .gf-stat-label {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--gf-ink);
+}
+
+.gf-icon {
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    font-size: 0.9rem;
+}
+
+.gf-stat-value {
+    margin: 0.75rem 0 0;
+    font-family: var(--gf-font-title);
+    font-weight: 700;
+    font-size: 1.4rem;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gf-stat-value small {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--gf-subtle);
+}
+
+/* Tarjetas agrupadas: total del año y resumen del periodo */
+.gf-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+    gap: 1rem;
+}
+
+.gf-summary-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+/* Ingresos y gastos: cada uno en su propia mini tarjeta, como la del balance */
+.gf-summary-item {
+    min-width: 0;
+    padding: 0.8rem 0.9rem;
+    border: 1px solid var(--gf-border);
+    border-radius: 12px;
+    background: var(--gf-surface);
+    box-shadow: 0 2px 8px rgba(36, 21, 109, 0.06);
+}
+
+.gf-summary-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--gf-muted);
+}
+
+.gf-summary-tag .gf-icon {
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 7px;
+    font-size: 0.75rem;
+}
+
+.gf-summary-value {
+    margin: 0.5rem 0 0;
+    font-family: var(--gf-font-title);
+    font-weight: 700;
+    font-size: 1.3rem;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gf-summary-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--gf-primary-border);
+    border-radius: 12px;
+    background: var(--gf-primary-soft);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--gf-muted);
+}
+
+.gf-summary-foot strong {
+    font-family: var(--gf-font-title);
+    font-size: 1rem;
+    white-space: nowrap;
+}
+
+.gf-summary-foot small {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--gf-subtle);
+}
+
+.gf-summary-positive {
+    color: var(--gf-primary-hover);
+}
+
+/* Variantes de color */
+.gf-tone-primary .gf-icon, .gf-icon.gf-tone-primary { background: var(--gf-primary-soft); color: var(--gf-primary); }
+.gf-tone-income .gf-icon, .gf-icon.gf-tone-income { background: var(--gf-income-soft); color: var(--gf-income); }
+.gf-tone-expense .gf-icon, .gf-icon.gf-tone-expense { background: var(--gf-expense-soft); color: var(--gf-expense); }
+.gf-tone-info .gf-icon, .gf-icon.gf-tone-info { background: var(--gf-info-soft); color: var(--gf-info); }
+.gf-tone-balance { border-color: var(--gf-primary-border); }
+.gf-tone-balance .gf-icon { background: var(--gf-primary-soft); color: var(--gf-primary); }
+.gf-tone-balance .gf-stat-value { color: var(--gf-primary-hover); }
+.gf-tone-primary .gf-stat-value { color: var(--gf-ink); }
+.gf-tone-income .gf-stat-value { color: var(--gf-income); }
+.gf-tone-expense .gf-stat-value { color: var(--gf-expense); }
+.gf-card .gf-stat-value.gf-stat-negative { color: var(--gf-expense); }
+
+/* Rejillas de gráficas */
+.gf-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.gf-chart-box {
+    position: relative;
+    width: 100%;
+}
+
+.gf-donut-box {
+    position: relative;
+    width: 55%;
+    max-width: 13rem;
+    margin: 0 auto;
+}
+
+.gf-donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.gf-donut-center span {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--gf-subtle);
+}
+
+.gf-donut-center strong {
+    font-family: var(--gf-font-title);
+    font-size: 1.1rem;
+    letter-spacing: -0.02em;
+}
+
+.gf-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 1rem;
+}
+
+.gf-legend-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.78rem;
+}
+
+.gf-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    flex: none;
+}
+
+.gf-legend-name {
+    flex: 1;
+    min-width: 0;
+    color: var(--gf-ink-soft);
+}
+
+.gf-legend-amount {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.gf-amount-income { color: var(--gf-income); }
+.gf-amount-expense { color: var(--gf-expense); }
+
+.gf-chart-legend {
+    display: flex;
+    gap: 0.9rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--gf-ink-soft);
+}
+
+.gf-chart-legend span {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.gf-chart-legend i {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 3px;
+    display: inline-block;
+}
+
+.gf-empty {
+    margin: 1rem 0;
+    font-size: 0.8rem;
+    color: var(--gf-subtle);
+    text-align: center;
+}
+
+/* Listas: últimas transacciones y cuentas */
+.gf-list-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--gf-divider);
+}
+
+.gf-list-row:last-child {
+    border-bottom: none;
+}
+
+.gf-list-row .gf-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 11px;
+    font-size: 1rem;
+}
+
+.gf-list-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.gf-list-body p {
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gf-list-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.gf-list-meta {
+    font-size: 0.72rem;
+    color: var(--gf-subtle);
+}
+
+.gf-list-amount {
+    font-family: var(--gf-font-title);
+    font-weight: 700;
+    font-size: 0.88rem;
+    white-space: nowrap;
+}
+
+.gf-accounts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    min-width: 0;
+}
+
+.gf-accounts .gf-card {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.gf-accounts .gf-card .gf-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 12px;
+    font-size: 1.05rem;
+}
+
+@media (max-width: 768px) {
+    .gf-field {
+        max-width: 100%;
+    }
+
+    .gf-card {
+        padding: 1rem 5%;
+    }
+
+    /* Tarjetas de estadísticas más juntas en el cel */
+    .gf-stats,
+    .gf-summary {
+        gap: 0.65rem;
+    }
+
+    .gf-summary-value {
+        font-size: 1.1rem;
+    }
+
+    .gf-summary-split {
+        gap: 0.5rem;
+    }
+
+    .gf-summary-item {
+        padding: 0.7rem;
+    }
+
+    /* En móvil se oculta el encabezado del dashboard: título, subtítulo,
+       botón "Nueva transacción" y avatar (el avatar ya está en el navbar) */
+    .gf-header-dashboard {
+        display: none;
+    }
+
+    .gf-filter-inline {
+        gap: 0.45rem;
+    }
+
+    .gf-filter-inline.gf-card {
+        padding: 0.7rem 0.75rem;
+    }
+
+    /* Etiquetas ("Ver por", "Mes"...) ocultas a la vista, pero disponibles para lectores de pantalla */
+    .gf-filter-inline .gf-field label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    /* El primer select ("Ver por" / "Ver gráficas por") con ancho fijo; el resto toma el espacio */
+    .gf-filter-inline .gf-field:first-of-type {
+        flex: 0 0 6.25rem;
+    }
+
+    .gf-filter-inline .gf-field {
+        flex: 1 1 0;
+    }
+
+    .gf-filter-inline .gf-field .form-select,
+    .gf-filter-inline .gf-field .form-control {
+        padding-left: 0.55rem;
+        font-size: 0.78rem;
+    }
+
+    .gf-filter-inline .gf-field .form-select {
+        padding-right: 1.6rem;
+        background-position: right 0.45rem center;
+    }
+
+    /* En el cel "Filtrar" queda solo con el ícono para que todo quepa en una fila */
+    .gf-filter-inline .gf-filter-actions {
+        gap: 0.4rem;
+    }
+
+    .gf-filter-inline .gf-filter-actions .gf-btn {
+        padding: 0.65rem 0.75rem;
+    }
+
+    .gf-filter-inline .gf-btn-label {
+        display: none;
+    }
+}
+
+
+
+

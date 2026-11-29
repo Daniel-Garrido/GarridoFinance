@@ -1,0 +1,24 @@
+/* ============================================================
+   TRANSACCIONES
+   ============================================================ */
+
+/* Columnas: fecha | tipo | monto | cuenta | categoría | método | histórica | descripción | opciones */
+.gf-transactions-table {
+    --gf-cols: 6.5rem 6rem 7.4rem minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 1.6fr) 6rem minmax(0, 1.3fr) 6.5rem;
+}
+
+.gf-transactions-table .gf-table-head,
+.gf-transactions-table .gf-table-row {
+    min-width: 66.25rem;
+}
+
+/* En móvil la tabla es una lista de filas desplegables (.gf-table-collapsible, en components.css):
+   │  10   Categoría                    > │
+   │ NOV   Cuenta            −$250.00 MXN │
+   Al desplegar: fecha, tipo, método de pago, histórica, descripción y opciones. */
+@media (max-width: 768px) {
+    /* El botón de crear baja a su propia fila: se alinea a la derecha */
+    .gf-transactions-create {
+        margin-left: auto;
+    }
+}
