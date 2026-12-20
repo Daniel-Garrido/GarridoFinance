@@ -87,7 +87,8 @@ class ImportTransactions extends Command
                 $detalles = $detalles !== null ? trim($detalles) : null;
 
                 if ($tipo === 'Transferencia') {
-                    [$fromName, $toName] = array_map('trim', explode('>', $cuenta, 2));
+                    // Si la cuenta destino fue eliminada, el Excel solo trae la de origen (sin ">")
+                    [$fromName, $toName] = array_pad(array_map('trim', explode('>', $cuenta, 2)), 2, 'Cuenta eliminada');
 
                     $from = $this->resolveAccount($userId, $fromName);
                     $to = $this->resolveAccount($userId, $toName);

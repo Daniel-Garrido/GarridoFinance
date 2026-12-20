@@ -116,6 +116,7 @@
                                 data-action="{{ route('accounts.update', $account) }}"
                                 data-name="{{ $account->name }}"
                                 data-type="{{ $account->type }}"
+                                data-balance="{{ number_format($account->balance, 2, '.', '') }}"
                                 data-active="{{ $account->is_active ? 1 : 0 }}">
                                 <i class="bi bi-pencil"></i>
                             </button>
@@ -191,6 +192,17 @@
                         </div>
 
                         <div class="gf-form-group">
+                            <label for="create_balance">Saldo</label>
+                            <input type="number" step="0.01" name="balance" id="create_balance"
+                                class="form-control {{ $showErrors && $errors->has('balance') ? 'is-invalid' : '' }}"
+                                value="{{ $showErrors ? old('balance') : '' }}" placeholder="0.00">
+                            <small class="text-muted">Dinero que tiene hoy la cuenta. No cuenta como ingreso.</small>
+                            @if ($showErrors)
+                                @error('balance') <span class="gf-form-error">{{ $message }}</span> @enderror
+                            @endif
+                        </div>
+
+                        <div class="gf-form-group">
                             <label for="create_is_active">Estado</label>
                             <select name="is_active" id="create_is_active" class="form-select">
                                 <option value="1" @selected(! $showErrors || old('is_active') === '1')>Activa</option>
@@ -228,6 +240,7 @@
                     @method('PUT')
                     <input type="hidden" name="_form" value="edit">
                     <input type="hidden" name="_account_id" id="edit_account_id" value="{{ $showErrors ? $editId : '' }}">
+                    <input type="hidden" name="_balance_shown" id="edit_balance_shown" value="{{ $showErrors ? old('_balance_shown') : '' }}">
 
                     <div class="modal-body">
                         <div class="gf-form-group">
@@ -250,6 +263,17 @@
                             </select>
                             @if ($showErrors)
                                 @error('type') <span class="gf-form-error">{{ $message }}</span> @enderror
+                            @endif
+                        </div>
+
+                        <div class="gf-form-group">
+                            <label for="edit_balance">Saldo</label>
+                            <input type="number" step="0.01" name="balance" id="edit_balance"
+                                class="form-control {{ $showErrors && $errors->has('balance') ? 'is-invalid' : '' }}"
+                                value="{{ $showErrors ? old('balance') : '' }}" placeholder="0.00">
+                            <small class="text-muted">Si lo cambias, la cuenta queda en ese monto. Si olvidaste anotar un gasto o ingreso, regístralo mejor como transacción.</small>
+                            @if ($showErrors)
+                                @error('balance') <span class="gf-form-error">{{ $message }}</span> @enderror
                             @endif
                         </div>
 
@@ -318,6 +342,8 @@
                 document.getElementById('edit_account_id').value = button.dataset.id;
                 document.getElementById('edit_name').value = button.dataset.name;
                 document.getElementById('edit_type').value = button.dataset.type;
+                document.getElementById('edit_balance').value = button.dataset.balance;
+                document.getElementById('edit_balance_shown').value = button.dataset.balance;
                 document.getElementById('edit_is_active').value = button.dataset.active;
 
                 // Limpia errores de un intento anterior

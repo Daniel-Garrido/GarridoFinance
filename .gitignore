@@ -24,7 +24,9 @@ Homestead.yaml
 Thumbs.db
 
 # Reportes locales
+/REPORTES/
 *.xlsx
 
 # Mockup de diseño: solo local, no se sube
 /Personal finance app mockup/
+/Mockup-GarridoFinance-V1/
