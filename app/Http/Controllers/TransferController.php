@@ -24,14 +24,7 @@ class TransferController extends Controller
 
         // búsqueda por descripción, cuenta origen o cuenta destino
         $search = trim((string) $request->get('q', ''));
-        if ($search !== '') {
-            $like = '%' . $search . '%';
-            $query->where(function ($q) use ($like) {
-                $q->where('description', 'like', $like)
-                    ->orWhereHas('fromAccount', fn($a) => $a->where('name', 'like', $like))
-                    ->orWhereHas('toAccount', fn($a) => $a->where('name', 'like', $like));
-            });
-        }
+        $query->search($search);
 
         $transfers = $query->orderBy('date', 'desc')
             ->orderBy('id', 'desc')
@@ -45,7 +38,7 @@ class TransferController extends Controller
 
         // Cuentas del usuario para los modales (incluye inactivas para poder editar)
         $accounts = Account::where('user_id', $userId)
-            ->orderBy('name')
+            ->ordered()
             ->get();
 
         return view('transfers.index', compact('transfers', 'accounts', 'search'));
@@ -64,8 +57,9 @@ class TransferController extends Controller
             'description' => $validated['description'] ?? null,
         ]);
 
+        // back() regresa a la vista desde la que se creó (transferencias o transacciones), con sus filtros
         return redirect()
-            ->route('transfers.index')
+            ->back()
             ->with('success', 'Transferencia creada correctamente.');
     }
 

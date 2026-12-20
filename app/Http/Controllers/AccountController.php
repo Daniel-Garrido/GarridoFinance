@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AccountController extends Controller
 {
@@ -23,7 +24,7 @@ class AccountController extends Controller
             ->when($search !== '', function ($q) use ($search) {
                 $q->where('name', 'like', '%' . $search . '%');
             })
-            ->latest()
+            ->ordered()
             ->withSum(['transactions as income_sum' => function ($q) {
                 $q->where('type', 'income');
             }], 'amount')
@@ -42,18 +43,19 @@ class AccountController extends Controller
 
         // Saldo total: suma del dinero de todas las cuentas (no depende del buscador ni de la página).
         // Las transferencias solo mueven dinero entre cuentas del usuario y se cancelan,
-        // así que la suma de los saldos es ingresos − gastos.
+        // así que la suma de los saldos es saldos iniciales + ingresos − gastos.
         $totalBalance = (float) Transaction::where('user_id', Auth::id())
             ->selectRaw("COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END), 0) AS total")
             ->first()
-            ->total;
+            ->total
+            + (float) Account::where('user_id', Auth::id())->sum('opening_balance');
 
         return view('accounts.index', compact('accounts', 'search', 'totalBalance'));
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate($this->rules());
+        $validated = $this->validated($request);
 
         $validated['user_id'] = Auth::id();
 
@@ -67,7 +69,7 @@ class AccountController extends Controller
     {
         Gate::authorize('update', $account);
 
-        $validated = $request->validate($this->rules());
+        $validated = $this->validated($request, $account);
 
         $account->update($validated);
 
@@ -94,13 +96,45 @@ class AccountController extends Controller
             ->with('success', 'Cuenta eliminada correctamente');
     }
 
-    // Reglas compartidas por crear y editar
-    private function rules(): array
+    /**
+     * Validación compartida por crear y editar.
+     * El usuario escribe el saldo que debe tener la cuenta; aquí se convierte en
+     * opening_balance, de modo que saldo inicial + movimientos dé ese monto.
+     */
+    private function validated(Request $request, ?Account $account = null): array
     {
-        return [
+        $rangeMessage = 'El saldo debe estar entre -9,999,999,999.99 y 9,999,999,999.99.';
+
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'type' => ['required', Rule::in(array_keys(Account::TYPES))],
+            'balance' => 'nullable|numeric|between:-9999999999.99,9999999999.99',
             'is_active' => 'required|boolean',
-        ];
+        ], [
+            'balance.numeric' => 'El saldo debe ser un número.',
+            'balance.between' => $rangeMessage,
+        ]);
+
+        $balance = $validated['balance'] ?? null;
+        unset($validated['balance']);
+
+        // Vacío, o igual al que mostraba el formulario: el usuario no cambió el saldo.
+        // Así, guardar solo el nombre no pisa movimientos registrados mientras tanto.
+        $shown = $request->input('_balance_shown');
+        if ($balance === null || ($account && is_numeric($shown) && (float) $shown === (float) $balance)) {
+            return $validated;
+        }
+
+        $movements = $account ? $account->currentBalance() - (float) $account->opening_balance : 0;
+        $opening = round((float) $balance - $movements, 2);
+
+        // El resultado también debe caber en decimal(12,2)
+        if (abs($opening) > 9999999999.99) {
+            throw ValidationException::withMessages(['balance' => $rangeMessage]);
+        }
+
+        $validated['opening_balance'] = $opening;
+
+        return $validated;
     }
 }

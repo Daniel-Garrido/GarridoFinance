@@ -10,7 +10,7 @@ Aplicación web de finanzas personales hecha con Laravel 12. Registra tus cuenta
 
 Llevar las finanzas en hojas de cálculo o en notas sueltas hace difícil saber cuánto dinero hay realmente en cada cuenta y a dónde se va cada mes. GarridoFinance concentra todos los movimientos en un solo lugar y calcula el resto:
 
-- **Saldo real de cada cuenta**: efectivo, banco, tarjeta o ahorro. Se calcula a partir de los movimientos, así que nunca se desajusta.
+- **Saldo real de cada cuenta**: efectivo, banco, tarjeta o ahorro. Se actualiza solo con cada movimiento y, si no coincide con tu dinero real, puedes corregirlo al editar la cuenta.
 - **Ingresos y gastos por periodo**: semana, mes o año, con gráficas por mes y por categoría.
 - **Transferencias entre cuentas propias** (por ejemplo, del banco al ahorro), sin que cuenten como ingreso o gasto.
 - **Historial importable desde Excel**, para empezar con los datos que ya tienes.
@@ -22,10 +22,10 @@ Está pensada para una persona que quiere controlar su dinero sin depender de un
 | Módulo | Qué permite |
 | --- | --- |
 | **Dashboard** | Totales del año y resumen del periodo elegido (semana, mes o año); gráficas de ingresos y gastos por mes y por categoría; comparativa anual; últimas 10 transacciones y saldo de cada cuenta. |
-| **Cuentas** | Cuentas de tipo efectivo, banco, tarjeta o ahorro, con su saldo calculado y el saldo total de todas. |
+| **Cuentas** | Cuentas de tipo efectivo, banco, tarjeta o ahorro, con su saldo actual y el saldo total de todas. Al crear o editar una cuenta puedes escribir cuánto dinero tiene. |
 | **Categorías** | Categorías de ingreso y de gasto, con filtro por tipo. |
 | **Métodos de pago** | Crédito, débito, efectivo, transferencia u otros. |
-| **Transacciones** | Ingresos y gastos con cuenta, categoría, método de pago y descripción. Filtros por tipo, categoría y periodo, y búsqueda. |
+| **Transacciones** | Ingresos y gastos con cuenta, categoría, método de pago y descripción. Filtros por tipo, categoría y periodo, y búsqueda. La lista también muestra las transferencias, y desde ahí se pueden crear, editar y eliminar. |
 | **Transferencias** | Movimientos de dinero entre dos cuentas propias, con filtro por periodo y búsqueda. |
 | **Perfil** | Datos personales, cambio de contraseña, foto de perfil, resumen de la cuenta y eliminación de la cuenta. |
 | **Acceso** | Inicio de sesión con un límite de 5 intentos por minuto. El registro está cerrado por defecto (ver [Crear tu usuario](#crear-tu-usuario)). |
@@ -77,11 +77,15 @@ Es un monolito Laravel que renderiza todo en el servidor con Blade, sin API ni f
 ## Cómo funciona
 
 - **Multiusuario**: todas las tablas de negocio tienen `user_id`, y cada consulta filtra por el usuario autenticado. Editar y eliminar pasan por una Policy por modelo: si el registro es de otro usuario, la respuesta es 404.
-- **Libro de movimientos**: los saldos no se guardan en la base de datos. Cada vez que se consultan se calculan sumando los movimientos:
+- **Libro de movimientos**: el saldo actual no se guarda en la base de datos. Cada vez que se consulta se calcula con el saldo inicial de la cuenta y sus movimientos:
 
   ```
-  saldo = ingresos − gastos + transferencias recibidas − transferencias enviadas
+  saldo = saldo inicial + ingresos − gastos + transferencias recibidas − transferencias enviadas
   ```
+
+- **Saldo editable**: el formulario de cuentas muestra el saldo actual. Si escribes otro monto, la app ajusta el saldo inicial (`accounts.opening_balance`) para que la cuenta quede en esa cantidad. No crea ningún ingreso ni gasto.
+- **Orden de las cuentas**: se muestran según `accounts.position` en toda la app. Las que no tienen posición van al final, por nombre. Por ahora se cambia en la base de datos.
+- **Transferencias en Transacciones**: se mezclan por fecha con los ingresos y gastos. No tienen tipo ni categoría, así que no aparecen al usar esos filtros.
 
 - **Validación de pertenencia**: una transacción o transferencia solo acepta cuentas, categorías y métodos de pago del mismo usuario. La categoría debe coincidir con el tipo de movimiento (ingreso o gasto). El monto va de 0.01 a 9,999,999,999.99.
 - **Borrado protegido**: las llaves foráneas de `transactions` y `transfers` usan `restrict`, así que la base de datos tampoco permite borrar un catálogo con movimientos. Eliminar el usuario sí borra todos sus datos.
@@ -216,7 +220,9 @@ El archivo se lee desde su hoja activa, y la primera fila debe ser el encabezado
 
 Toda la importación corre en una sola transacción: si una fila falla, no se guarda nada. El comando no detecta duplicados, así que importar dos veces el mismo archivo duplica los movimientos.
 
-> Los archivos `.xlsx` están en `.gitignore` para que tus reportes no se suban al repositorio.
+El Excel solo trae movimientos, no el dinero que ya tenías antes del primero. Después de importar, edita cada cuenta y escribe su saldo real. Si una transferencia no trae cuenta destino, se registra hacia una cuenta llamada "Cuenta eliminada".
+
+> La carpeta `REPORTES/` y los archivos `.xlsx` están en `.gitignore` para que tus reportes no se suban al repositorio.
 
 ## Pruebas
 
@@ -229,6 +235,8 @@ Las pruebas usan SQLite en memoria, así que no tocan tu base de datos. Cubren:
 - el borrado protegido de catálogos con movimientos;
 - los filtros del Dashboard;
 - el monto máximo;
+- el saldo editable y el orden de las cuentas;
+- las transferencias dentro de Transacciones;
 - el registro cerrado;
 - que cada pantalla cargue con datos.
 

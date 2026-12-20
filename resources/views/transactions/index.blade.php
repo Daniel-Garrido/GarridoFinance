@@ -30,12 +30,18 @@
         <header class="gf-header">
             <div>
                 <h1>Lista de transacciones</h1>
-                <p>Administra tus transacciones registradas en GarridoFinance</p>
+                <p>Administra tus transacciones y transferencias registradas en GarridoFinance</p>
             </div>
-            <button type="button" class="gf-btn gf-btn-primary gf-transactions-create" data-bs-toggle="modal"
-                data-bs-target="#createTransactionModal">
-                <i class="bi bi-plus-circle"></i> Crear una transacción
-            </button>
+            <div class="gf-header-tools gf-transactions-create">
+                <button type="button" class="gf-btn gf-btn-ghost" data-bs-toggle="modal"
+                    data-bs-target="#createTransferModal">
+                    <i class="bi bi-arrow-left-right"></i> Hacer una transferencia
+                </button>
+                <button type="button" class="gf-btn gf-btn-primary" data-bs-toggle="modal"
+                    data-bs-target="#createTransactionModal">
+                    <i class="bi bi-plus-circle"></i> Crear una transacción
+                </button>
+            </div>
         </header>
 
         {{-- Alerta de éxito --}}
@@ -74,7 +80,7 @@
                     <span class="gf-icon gf-tone-primary"><i class="bi bi-currency-dollar"></i></span>
                     <div>
                         <h2>Transacciones registradas</h2>
-                        <p>{{ $transactions->total() }} {{ $transactions->total() === 1 ? 'transacción encontrada' : 'transacciones encontradas' }}</p>
+                        <p>{{ $movements->total() }} {{ $movements->total() === 1 ? 'movimiento encontrado' : 'movimientos encontrados' }}</p>
                     </div>
                 </div>
 
@@ -99,7 +105,12 @@
                     <span class="gf-cell-end">Opciones</span>
                 </div>
 
-                @forelse ($transactions as $transaction)
+                @forelse ($movements as $transaction)
+                    {{-- La lista mezcla transacciones y transferencias, ordenadas por fecha --}}
+                    @if ($transaction instanceof \App\Models\Transfer)
+                        @include('transactions.partials._transfer-row', ['transfer' => $transaction])
+                        @continue
+                    @endif
                     @php
                         $isIncome = $transaction->type === 'income';
                         $amountLabel = ($isIncome ? '+' : '−') . '$' . number_format($transaction->amount, 2) . ' MXN';
@@ -192,13 +203,16 @@
                 @endforelse
             </div>
 
-            <x-pagination :paginator="$transactions" label="transacciones" />
+            <x-pagination :paginator="$movements" label="movimientos" />
         </section>
 
     </div>
 
     {{-- Modal: crear transacción --}}
     @include('transactions.partials._create-modal')
+
+    {{-- Modales de transferencia: crear, editar y eliminar --}}
+    @include('transfers.partials._modals')
 
     {{-- Modal: editar transacción (uno solo, se llena con los datos del botón) --}}
     <div class="modal fade gf-modal" id="editTransactionModal" tabindex="-1" aria-labelledby="editTransactionModalLabel"
@@ -269,6 +283,7 @@
 @push('scripts')
     <script src="{{ asset('js/filters.js') }}?v={{ filemtime(public_path('js/filters.js')) }}"></script>
     <script src="{{ asset('js/transaction-form.js') }}?v={{ filemtime(public_path('js/transaction-form.js')) }}"></script>
+    <script src="{{ asset('js/transfer-form.js') }}?v={{ filemtime(public_path('js/transfer-form.js')) }}"></script>
     <script src="{{ asset('js/collapsible-rows.js') }}?v={{ filemtime(public_path('js/collapsible-rows.js')) }}"></script>
     <script>
         (function () {
@@ -297,6 +312,9 @@
 
             // ===== Modales: la categoría solo muestra las del tipo de transacción =====
             ['create', 'edit'].forEach(initTransactionForm);
+
+            // ===== Transferencias: editar y eliminar desde esta lista =====
+            initTransferModals();
 
             // ===== Editar: llena el modal con los datos del botón que lo abrió =====
             document.getElementById('editTransactionModal').addEventListener('show.bs.modal', function (event) {
@@ -335,6 +353,10 @@
                 new bootstrap.Modal(document.getElementById('createTransactionModal')).show();
             @elseif ($reopen === 'edit')
                 new bootstrap.Modal(document.getElementById('editTransactionModal')).show();
+            @elseif ($reopen === 'create_transfer')
+                new bootstrap.Modal(document.getElementById('createTransferModal')).show();
+            @elseif ($reopen === 'edit_transfer')
+                new bootstrap.Modal(document.getElementById('editTransferModal')).show();
             @endif
         })();
     </script>

@@ -10,7 +10,6 @@
 
         // Si falló una validación, se vuelve a abrir el modal que la envió
         $reopen = $errors->any() ? old('_form') : null;
-        $editId = old('_transfer_id');
     @endphp
 
     <div class="gf-page">
@@ -121,27 +120,7 @@
                             <i class="bi bi-chevron-right"></i>
                         </button>
 
-                        {{-- Opciones --}}
-                        <div class="gf-row-actions gf-row-detail">
-                            <button type="button" class="gf-action" title="Editar" aria-label="Editar transferencia"
-                                data-bs-toggle="modal" data-bs-target="#editTransferModal"
-                                data-id="{{ $transfer->id }}"
-                                data-action="{{ route('transfers.update', $transfer) }}"
-                                data-date="{{ $transfer->date->format('Y-m-d') }}"
-                                data-amount="{{ $transfer->amount }}"
-                                data-from="{{ $transfer->from_account_id }}"
-                                data-to="{{ $transfer->to_account_id }}"
-                                data-description="{{ $transfer->description }}">
-                                <i class="bi bi-pencil"></i>
-                            </button>
-                            <button type="button" class="gf-action gf-action-danger" title="Eliminar"
-                                aria-label="Eliminar transferencia"
-                                data-bs-toggle="modal" data-bs-target="#deleteTransferModal"
-                                data-action="{{ route('transfers.destroy', $transfer) }}"
-                                data-summary="{{ 'la transferencia de ' . $amountLabel . ' de ' . ($transfer->fromAccount?->name ?? '—') . ' a ' . ($transfer->toAccount?->name ?? '—') . ' del ' . $transfer->date_label }}">
-                                <i class="bi bi-trash3"></i>
-                            </button>
-                        </div>
+                        @include('transfers.partials._row-actions')
                     </div>
                 @empty
                     <div class="gf-table-empty">
@@ -165,142 +144,22 @@
 
     </div>
 
-    {{-- Modal: crear transferencia --}}
-    <div class="modal fade gf-modal" id="createTransferModal" tabindex="-1" aria-labelledby="createTransferModalLabel"
-        aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <span class="gf-icon gf-tone-primary"><i class="bi bi-arrow-left-right"></i></span>
-                    <h5 class="modal-title" id="createTransferModalLabel">Crear una transferencia</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                </div>
-
-                <form action="{{ route('transfers.store') }}" method="POST">
-                    @csrf
-                    <input type="hidden" name="_form" value="create">
-
-                    <div class="modal-body">
-                        @include('transfers.partials._form-fields', [
-                            'prefix' => 'create',
-                            'showErrors' => $reopen === 'create',
-                            'onlyActive' => true,
-                            'values' => ['date' => now()->toDateString()],
-                        ])
-                    </div>
-
-                    <div class="modal-footer">
-                        <button type="button" class="gf-btn gf-btn-ghost" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="gf-btn gf-btn-primary">
-                            <i class="bi bi-check-lg"></i> Guardar transferencia
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    {{-- Modal: editar transferencia (uno solo, se llena con los datos del botón) --}}
-    <div class="modal fade gf-modal" id="editTransferModal" tabindex="-1" aria-labelledby="editTransferModalLabel"
-        aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <span class="gf-icon gf-tone-primary"><i class="bi bi-pencil"></i></span>
-                    <h5 class="modal-title" id="editTransferModalLabel">Editar transferencia</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                </div>
-
-                <form id="editTransferForm" method="POST"
-                    action="{{ $reopen === 'edit' && $editId ? route('transfers.update', $editId) : '' }}">
-                    @csrf
-                    @method('PUT')
-                    <input type="hidden" name="_form" value="edit">
-                    <input type="hidden" name="_transfer_id" id="edit_transfer_id"
-                        value="{{ $reopen === 'edit' ? $editId : '' }}">
-
-                    <div class="modal-body">
-                        @include('transfers.partials._form-fields', [
-                            'prefix' => 'edit',
-                            'showErrors' => $reopen === 'edit',
-                            'onlyActive' => false,
-                            'values' => [],
-                        ])
-                    </div>
-
-                    <div class="modal-footer">
-                        <button type="button" class="gf-btn gf-btn-ghost" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="gf-btn gf-btn-primary">
-                            <i class="bi bi-check-lg"></i> Actualizar transferencia
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    {{-- Modal: confirmar eliminación --}}
-    <div class="modal fade gf-modal" id="deleteTransferModal" tabindex="-1" aria-labelledby="deleteTransferModalLabel"
-        aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-body gf-confirm">
-                    <span class="gf-icon gf-tone-expense"><i class="bi bi-trash3"></i></span>
-                    <h3 id="deleteTransferModalLabel">¿Eliminar esta transferencia?</h3>
-                    <p>Vas a eliminar <strong id="deleteTransferSummary"></strong>.</p>
-                    <p>El saldo de ambas cuentas se recalculará. Esta acción no se puede deshacer.</p>
-                </div>
-
-                <div class="modal-footer justify-content-center">
-                    <button type="button" class="gf-btn gf-btn-ghost" data-bs-dismiss="modal">Cancelar</button>
-                    <form id="deleteTransferForm" method="POST">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="gf-btn gf-btn-danger">
-                            <i class="bi bi-trash3"></i> Sí, eliminar
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
+    {{-- Modales: crear, editar y eliminar --}}
+    @include('transfers.partials._modals')
 @endsection
 
 @push('scripts')
     <script src="{{ asset('js/filters.js') }}?v={{ filemtime(public_path('js/filters.js')) }}"></script>
+    <script src="{{ asset('js/transfer-form.js') }}?v={{ filemtime(public_path('js/transfer-form.js')) }}"></script>
     <script src="{{ asset('js/collapsible-rows.js') }}?v={{ filemtime(public_path('js/collapsible-rows.js')) }}"></script>
     <script>
         (function () {
-            // Editar: llena el modal con los datos del botón que lo abrió
-            document.getElementById('editTransferModal').addEventListener('show.bs.modal', function (event) {
-                const button = event.relatedTarget;
-                if (!button) return; // reabierto tras un error: ya trae los datos enviados
-
-                const d = button.dataset;
-                document.getElementById('editTransferForm').setAttribute('action', d.action);
-                document.getElementById('edit_transfer_id').value = d.id;
-                document.getElementById('edit_date').value = d.date;
-                document.getElementById('edit_amount').value = d.amount;
-                document.getElementById('edit_from_account_id').value = d.from;
-                document.getElementById('edit_to_account_id').value = d.to;
-                document.getElementById('edit_description').value = d.description;
-
-                // Limpia errores de un intento anterior
-                this.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
-                this.querySelectorAll('.gf-form-error').forEach(el => el.remove());
-            });
-
-            // Eliminar: pasa la ruta y el resumen de la transferencia al modal
-            document.getElementById('deleteTransferModal').addEventListener('show.bs.modal', function (event) {
-                const button = event.relatedTarget;
-                document.getElementById('deleteTransferSummary').textContent = button.dataset.summary;
-                document.getElementById('deleteTransferForm').setAttribute('action', button.dataset.action);
-            });
+            initTransferModals();
 
             // Si el servidor devolvió errores, reabre el modal correspondiente
-            @if ($reopen === 'create')
+            @if ($reopen === 'create_transfer')
                 new bootstrap.Modal(document.getElementById('createTransferModal')).show();
-            @elseif ($reopen === 'edit')
+            @elseif ($reopen === 'edit_transfer')
                 new bootstrap.Modal(document.getElementById('editTransferModal')).show();
             @endif
         })();

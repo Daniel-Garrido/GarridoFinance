@@ -6,8 +6,12 @@ use App\Models\Account;
 use App\Models\Category;
 use App\Models\PaymentMethod;
 use App\Models\Transaction;
+use App\Models\Transfer;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -20,8 +24,7 @@ class TransactionController extends Controller
     {
         $userId = Auth::id();
 
-        $query = Transaction::with(['account', 'category', 'paymentMethod'])
-            ->where('user_id', $userId);
+        $query = Transaction::where('user_id', $userId);
 
         // filtro por tipo
         if (in_array($request->type, ['income', 'expense'], true)) {
@@ -47,22 +50,53 @@ class TransactionController extends Controller
             });
         }
 
-        $transactions = $query->orderBy('date', 'desc')
-            ->orderBy('id', 'desc')
-            ->paginate(self::PER_PAGE)
-            ->withQueryString();
+        // Las transferencias no tienen tipo ni categoría: con esos filtros no se muestran
+        $withTransfers = ! in_array($request->type, ['income', 'expense'], true) && ! $request->filled('category_id');
+
+        $movements = $this->paginateMovements(
+            $query,
+            $withTransfers ? Transfer::where('user_id', $userId)->inPeriod($request)->search($search) : null
+        );
 
         // Si la página pedida ya no existe (por ejemplo, tras eliminar), ir a la última
-        if ($transactions->isEmpty() && $transactions->currentPage() > 1) {
-            return redirect($transactions->url($transactions->lastPage()));
+        if ($movements->isEmpty() && $movements->currentPage() > 1) {
+            return redirect($movements->url($movements->lastPage()));
         }
-
         // Catálogos del usuario para los filtros y los modales (incluye inactivos para poder editar)
-        $accounts = Account::where('user_id', $userId)->orderBy('name')->get();
+        $accounts = Account::where('user_id', $userId)->ordered()->get();
         $categories = Category::where('user_id', $userId)->orderBy('name')->get();
         $paymentMethods = PaymentMethod::where('user_id', $userId)->orderBy('name')->get();
 
-        return view('transactions.index', compact('transactions', 'accounts', 'categories', 'paymentMethods', 'search'));
+        return view('transactions.index', compact('movements', 'accounts', 'categories', 'paymentMethods', 'search'));
+    }
+
+    /**
+     * Página de transacciones y transferencias mezcladas, de la más reciente a la más antigua.
+     * La base ordena y pagina solo los ids; después se cargan los modelos de esa página.
+     */
+    private function paginateMovements(Builder $transactions, ?Builder $transfers): LengthAwarePaginator
+    {
+        $union = $transactions->select('id', 'date', 'created_at')->selectRaw("'transaction' AS kind")->toBase();
+
+        if ($transfers) {
+            $union->unionAll($transfers->select('id', 'date', 'created_at')->selectRaw("'transfer' AS kind")->toBase());
+        }
+
+        $page = DB::query()->fromSub($union, 'movements')
+            ->orderByDesc('date')
+            ->orderByDesc('created_at')
+            ->orderBy('kind')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
+
+        $ids = $page->getCollection()->groupBy('kind')->map->pluck('id');
+        $models = [
+            'transaction' => Transaction::with(['account', 'category', 'paymentMethod'])->findMany($ids->get('transaction', []))->keyBy('id'),
+            'transfer' => Transfer::with(['fromAccount', 'toAccount'])->findMany($ids->get('transfer', []))->keyBy('id'),
+        ];
+
+        return $page->through(fn($row) => $models[$row->kind][$row->id]);
     }
 
     public function store(Request $request)

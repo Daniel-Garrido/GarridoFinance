@@ -4,12 +4,29 @@
 
 /* Columnas: fecha | tipo | monto | cuenta | categoría | método | histórica | descripción | opciones */
 .gf-transactions-table {
-    --gf-cols: 6.5rem 6rem 7.4rem minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 1.6fr) 6rem minmax(0, 1.3fr) 6.5rem;
+    --gf-cols: 6.5rem 7.4rem 7.4rem minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 1.6fr) 6rem minmax(0, 1.3fr) 6.5rem;
 }
 
 .gf-transactions-table .gf-table-head,
 .gf-transactions-table .gf-table-row {
-    min-width: 66.25rem;
+    min-width: 67.65rem;
+}
+
+/* Filas de transferencia: monto en violeta (no es ingreso ni gasto) y origen → destino en dos líneas */
+.gf-transfer-row .gf-cell-amount {
+    color: var(--gf-primary);
+}
+
+.gf-transfer-accounts {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.gf-transfer-accounts .gf-transfer-to {
+    font-size: 0.92em;
+    font-weight: 500;
+    color: var(--gf-muted);
 }
 
 /* En móvil la tabla es una lista de filas desplegables (.gf-table-collapsible, en components.css):
@@ -20,5 +37,15 @@
     /* El botón de crear baja a su propia fila: se alinea a la derecha */
     .gf-transactions-create {
         margin-left: auto;
+        justify-content: flex-end;
+    }
+
+    /* Transferencia: origen y destino ocupan las dos líneas del resumen */
+    .gf-table-collapsible .gf-transfer-accounts {
+        grid-row: 1 / span 2;
+    }
+
+    .gf-transfer-row .gf-transfer-empty {
+        display: none;
     }
 }

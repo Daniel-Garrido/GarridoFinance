@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasMovementDate;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Transfer extends Model
@@ -23,6 +24,21 @@ class Transfer extends Model
         return [
             'date' => 'date',
         ];
+    }
+
+    // Búsqueda por descripción, cuenta origen o cuenta destino; vacía no filtra
+    public function scopeSearch(Builder $query, string $search): void
+    {
+        if ($search === '') {
+            return;
+        }
+
+        $like = '%' . $search . '%';
+        $query->where(function ($q) use ($like) {
+            $q->where('description', 'like', $like)
+                ->orWhereHas('fromAccount', fn($a) => $a->where('name', 'like', $like))
+                ->orWhereHas('toAccount', fn($a) => $a->where('name', 'like', $like));
+        });
     }
 
     //

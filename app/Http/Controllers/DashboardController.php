@@ -99,11 +99,11 @@ class DashboardController extends Controller
             }], 'amount')
             ->withSum('incomingTransfers as transfers_in_sum', 'amount')
             ->withSum('outgoingTransfers as transfers_out_sum', 'amount')
-            ->orderBy('name')
+            ->ordered()
             ->get();
 
         // Catálogos activos para el modal de crear transacción
-        $accounts = Account::where('user_id', $userId)->where('is_active', true)->orderBy('name')->get();
+        $accounts = Account::where('user_id', $userId)->where('is_active', true)->ordered()->get();
         $categories = Category::where('user_id', $userId)->where('is_active', true)->orderBy('name')->get();
         $paymentMethods = PaymentMethod::where('user_id', $userId)->where('is_active', true)->orderBy('name')->get();
 

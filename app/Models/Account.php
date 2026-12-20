@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -10,7 +11,7 @@ class Account extends Model
 
     use HasFactory;
 
-    protected $fillable = ['user_id', 'name', 'type', 'is_active'];
+    protected $fillable = ['user_id', 'name', 'type', 'opening_balance', 'is_active'];
 
     // Tipos de cuenta: etiqueta, descripción corta y tono de color (paleta del mockup)
     public const TYPES = [
@@ -30,13 +31,33 @@ class Account extends Model
         ];
     }
 
+    // Orden de las cuentas en toda la app: por posición; las que no tienen, al final por nombre
+    public function scopeOrdered(Builder $query): void
+    {
+        $query->orderByRaw('position IS NULL')->orderBy('position')->orderBy('name');
+    }
+
     // Accessor para calcular el saldo de la cuenta
     public function getBalanceAttribute()
     {
-        return ($this->income_sum ?? 0)
+        return ($this->opening_balance ?? 0)
+            + ($this->income_sum ?? 0)
             - ($this->expense_sum ?? 0)
             + ($this->transfers_in_sum ?? 0)
             - ($this->transfers_out_sum ?? 0);
+    }
+
+    // Saldo actual consultado directo en la base, sin depender de los withSum del listado
+    public function currentBalance(): float
+    {
+        return round(
+            (float) $this->opening_balance
+            + (float) $this->transactions()->where('type', 'income')->sum('amount')
+            - (float) $this->transactions()->where('type', 'expense')->sum('amount')
+            + (float) $this->incomingTransfers()->sum('amount')
+            - (float) $this->outgoingTransfers()->sum('amount'),
+            2
+        );
     }
 
     //

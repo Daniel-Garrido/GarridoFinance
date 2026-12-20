@@ -24,6 +24,7 @@ Homestead.yaml
 Thumbs.db
 
 # Reportes locales
+/REPORTES/
 *.xlsx
 
 # Mockup de diseño: solo local, no se sube
